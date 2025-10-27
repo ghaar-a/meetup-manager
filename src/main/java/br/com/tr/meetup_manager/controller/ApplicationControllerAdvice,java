@@ -1,0 +1,57 @@
+package br.com.tr.meetup_manager.controller;
+
+// Importações para a classe de manipulação de erros personalizada (ApiErrors).
+import br.com.tr.meetup_manager.controller.exceptions.ApiErrors;
+// Importação da exceção de negócio personalizada do projeto.
+import br.com.tr.meetup_manager.exception.BusinessException;
+// Importações do Spring para manipulação de respostas HTTP e tratamento de exceções.
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
+
+// @RestControllerAdvice: Marca a classe como um componente global para tratamento de exceções em controladores REST.
+// Permite centralizar a lógica de manipulação de erros, retornando respostas consistentes para o cliente.
+// Em TDD, teste que cada método de manipulação de exceções retorna o status HTTP e o corpo esperados.
+@RestControllerAdvice
+public class ApplicationControllerAdvice {
+
+    // @ExceptionHandler: Define que este método trata exceções do tipo MethodArgumentNotValidException.
+    // Essa exceção é lançada quando há falhas de validação em objetos recebidos em endpoints (ex.: campos @NotNull violados).
+    // @ResponseStatus: Define o status HTTP 400 (Bad Request) para a resposta.
+    // Em TDD, teste que violações de validação (ex.: campo nulo) resultam em um objeto ApiErrors com mensagens de erro corretas.
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ApiErrors handleValidateException(MethodArgumentNotValidException e) {
+        // Obtém o BindingResult, que contém os detalhes dos erros de validação (ex.: campos inválidos).
+        BindingResult bindingResult = e.getBindingResult();
+        // Cria um objeto ApiErrors com base nos erros de validação, para formatar a resposta ao cliente.
+        return new ApiErrors(bindingResult);
+    }
+
+    // @ExceptionHandler: Define que este método trata exceções do tipo BusinessException.
+    // BusinessException é usada para erros de negócio, como regras específicas da aplicação (ex.: "Evento já registrado").
+    // @ResponseStatus: Define o status HTTP 400 (Bad Request) para a resposta.
+    // Em TDD, teste que BusinessException lançada em serviços/controladores retorna um objeto ApiErrors com a mensagem correta.
+    @ExceptionHandler(BusinessException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ApiErrors handleBusinessException(BusinessException e) {
+        // Cria um objeto ApiErrors com base na mensagem da BusinessException, para formatar a resposta ao cliente.
+        return new ApiErrors(e);
+    }
+
+    // @ExceptionHandler: Define que este método trata exceções do tipo ResponseStatusException.
+    // ResponseStatusException é usada para erros genéricos com status HTTP específicos (ex.: 404 Not Found).
+    // @ResponseStatus: Usa o status HTTP definido na exceção (ex.: ex.getStatus()).
+    // Em TDD, teste que diferentes status (ex.: 404, 500) retornam respostas com o status e corpo corretos.
+    @ExceptionHandler(ResponseStatusException.class)
+    @ResponseStatus
+    public ResponseEntity handleResponseStatusException(ResponseStatusException ex) {
+        // Cria uma ResponseEntity com um objeto ApiErrors (baseado na exceção) e o status HTTP da exceção.
+        return new ResponseEntity(new ApiErrors(ex), ex.getStatus());
+    }
+}
